@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { db, readResult, run } from "./project.mjs";
 const tasks = new Map();
+const pending = new Set();
+// Called inside the foreground serialization boundary, before closing SQLite.
+export async function drain() {
+  for (const task of tasks.values()) if (running(task)) poll(task.job_id, true);
+  await Promise.allSettled([...pending]);
+}
 const running = (t) => t.state === "running" || t.state === "cancelling";
 function snapshot(t) {
   const { controller, finished, started, key, ...fields } = t;
@@ -83,33 +89,40 @@ export function background(opts, fn) {
     },
   };
   tasks.set(job.job_id, job);
-  setImmediate(async () => {
-    try {
-      const data = await run(opts, async () => {
-        signal.throwIfAborted();
-        const result = await fn(signal, (patch) =>
-          Object.assign(job.progress, patch),
-        );
-        signal.throwIfAborted();
-        return result;
-      });
-      Object.assign(job, {
-        state: "done",
-        ref: data.ref,
-        result_ref: data.ref,
-      });
-      job.progress.phase = "done";
-      job.progress.scanned =
-        data.value?.scanned ??
-        data.value?.indexed ??
-        data.rows ??
-        job.progress.scanned;
-    } catch (e) {
-      job.state = signal.aborted ? "cancelled" : "failed";
-      if (!signal.aborted) job.error = String(e.message).slice(0, 400);
-    } finally {
-      job.finished = performance.now();
-    }
-  });
+  const work = new Promise((resolve) => setImmediate(resolve)).then(
+    async () => {
+      try {
+        const data = await run(opts, async () => {
+          signal.throwIfAborted();
+          const result = await fn(signal, (patch) =>
+            Object.assign(job.progress, patch),
+          );
+          signal.throwIfAborted();
+          return result;
+        });
+        Object.assign(job, {
+          state: "done",
+          ref: data.ref,
+          result_ref: data.ref,
+        });
+        job.progress.phase = "done";
+        job.progress.scanned =
+          data.value?.scanned ??
+          data.value?.indexed ??
+          data.rows ??
+          job.progress.scanned;
+      } catch (e) {
+        job.state = signal.aborted ? "cancelled" : "failed";
+        if (!signal.aborted) job.error = String(e.message).slice(0, 400);
+      } finally {
+        job.finished = performance.now();
+      }
+    },
+  );
+  pending.add(work);
+  work.then(
+    () => pending.delete(work),
+    () => pending.delete(work),
+  );
   return snapshot(job);
 }

@@ -11,7 +11,10 @@ import { cache, setCache } from "./cache.mjs";
 export const digest = (s) => createHash("sha256").update(s).digest("hex");
 export async function hash(p) {
   const h = createHash("sha256");
-  for await (const chunk of fs.createReadStream(p)) h.update(chunk);
+  for await (const chunk of fs.createReadStream(p, {
+    highWaterMark: 1024 * 1024,
+  }))
+    h.update(chunk);
   return h.digest("hex");
 }
 export let project, inputs, db;
@@ -154,9 +157,10 @@ export function readResult(ref) {
     throw Error("Invalid result ref");
   const p = path.join(project.folder, ref);
   if (!fs.existsSync(p) || fs.lstatSync(p).isSymbolicLink()) return;
-  const body = fs.readFileSync(p, "utf8");
   const expected = db.prepare("SELECT sha FROM integrity WHERE ref=?").get(ref);
-  if (expected && expected.sha !== digest(body)) return;
+  if (!expected || !fs.lstatSync(p).isFile()) return;
+  const body = fs.readFileSync(p, "utf8");
+  if (expected.sha !== digest(body)) return;
   try {
     return JSON.parse(body);
   } catch {
@@ -187,17 +191,25 @@ export async function run({ tool, name, sha, key, refresh }, fn) {
   }
   const id = randomUUID(),
     ref = `analysis/${id}.json`;
-  db.prepare("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)").run(
-    id,
-    key,
-    tool,
-    name,
-    sha,
-    "running",
-    new Date().toISOString(),
-    null,
-  );
-  db.prepare("INSERT INTO owners VALUES(?,?)").run(id, process.pid);
+  // A crash cannot leave a running job without an owner for recovery.
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)").run(
+      id,
+      key,
+      tool,
+      name,
+      sha,
+      "running",
+      new Date().toISOString(),
+      null,
+    );
+    db.prepare("INSERT INTO owners VALUES(?,?)").run(id, process.pid);
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
   try {
     const data = await fn();
     if (data?.isError) throw Error(data.content?.[0]?.text ?? "Provider error");
@@ -221,21 +233,15 @@ export async function run({ tool, name, sha, key, refresh }, fn) {
       ),
       { flag: "wx" },
     );
-    fs.writeFileSync(
-      path.join(project.folder, ref),
-      JSON.stringify(data, null, 2),
-      { flag: "wx" },
-    );
+    const body = JSON.stringify(data, null, 2);
+    fs.writeFileSync(path.join(project.folder, ref), body, { flag: "wx" });
     db.exec("BEGIN IMMEDIATE");
     try {
       db.prepare("UPDATE jobs SET state='done',result=? WHERE id=?").run(
         ref,
         id,
       );
-      db.prepare("INSERT INTO integrity VALUES(?,?)").run(
-        ref,
-        digest(JSON.stringify(data, null, 2)),
-      );
+      db.prepare("INSERT INTO integrity VALUES(?,?)").run(ref, digest(body));
       index(ref, data);
       const link = (relation, object) => {
         if (object)

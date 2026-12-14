@@ -2,6 +2,8 @@
 
 BinScan là MCP server chạy trên máy của bạn, đọc tệp và lưu bằng chứng theo dự án. Không chỉnh sửa mã thực thi, không chạy tệp đầu vào. Phần lõi không cần Java, Python, tài khoản dịch vụ hoặc khóa API.
 
+**Bản 1.0.0:** phần lõi ổn định gồm giao tiếp MCP, phân tích tĩnh, quản lý dự án, bằng chứng, bộ nhớ mẫu/quy trình và xử lý job. Engine ngoài phụ thuộc phiên bản; chẩn đoán thiết bị thật vẫn ở mức thử nghiệm. Khi nâng cấp từ RC, dừng server, sao lưu `.binscan` và `BINSCAN_HOME`, cài bản mới và giữ nguyên đường dẫn dữ liệu. Nếu kết quả thiếu checksum hoặc bị thay đổi, chạy lại phân tích để tạo kết quả mới. Job bị gián đoạn không tự chạy lại.
+
 ## Cài đặt
 
 Cài Node.js 24.14 trở lên kèm npm. Giải nén gói mã nguồn vào thư mục riêng; mở PowerShell tại nơi có `package-lock.json` và chạy:

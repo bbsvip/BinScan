@@ -11,6 +11,7 @@ FILES = '''
 package.json package-lock.json requirements.txt config/tools.example.json config/routes.json
 docs/vi.md docs/references.md docs/providers.md scripts/release.py scripts/binscan.mjs
 scripts/providers.mjs scripts/BinScanFacts.java scripts/BinScanStrings.java
+scripts/benchmark.mjs tests/providers.mjs tests/stability.mjs
 tests/core.mjs tests/queue.mjs tests/memory.mjs tests/patterns.mjs
 src/android.mjs src/cache.mjs src/detectors.mjs src/dex-strings.mjs src/extras.mjs
 src/guidance.mjs src/health.mjs src/learning.mjs src/operations.mjs src/patterns.mjs

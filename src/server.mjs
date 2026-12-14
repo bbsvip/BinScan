@@ -3,6 +3,7 @@ import { sourcePage, stripMetadata, interfaceView } from "./android.mjs";
 import { archiveName, splitInfo } from "./splits.mjs";
 const validator = new Ajv({ strict: false, validateFormats: false });
 import { installPatterns } from "./patterns.mjs";
+import { drain } from "./search-jobs.mjs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -23,7 +24,12 @@ import { guidance, suggestions } from "./guidance.mjs";
 import { views, view } from "./views.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-const version = { name: "binscan", version: "1.0.0-rc.8" },
+const version = {
+    name: "binscan",
+    version: JSON.parse(
+      fs.readFileSync(path.join(root, "package.json"), "utf8"),
+    ).version,
+  },
   server = new McpServer(version);
 const providers = () => ({
   zword: () => [
@@ -600,7 +606,11 @@ guidance(register, (tool, args) => handlers.get(tool)(args));
 installOperations(register, serial, (tool, args) => handlers.get(tool)(args));
 server.server.onclose = () =>
   serial(async () => {
-    await shutdown();
-    close();
+    await drain();
+    try {
+      await shutdown();
+    } finally {
+      close();
+    }
   });
 await server.connect(new StdioServerTransport());

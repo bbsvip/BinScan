@@ -67,6 +67,20 @@ try {
   const tri = await call("triage", { name });
   assert.ok(tri.patterns.count >= 2);
   const a = await scan();
+  const page = await call("pattern", {
+    name,
+    offset: 1,
+    limit: 1,
+    similar: true,
+  });
+  assert.equal(page.count, a.count);
+  assert.deepEqual(
+    page.items.map((x) => x.id),
+    [a.items[1].id],
+  );
+  const end = await call("pattern", { name, offset: a.count, limit: 1 });
+  assert.equal(end.count, a.count);
+  assert.deepEqual(end.items, []);
   assert.ok(a.items.some((x) => x.label === "react"));
   const m = a.items.find((x) => x.label === "arithmetic_mean");
   assert.ok(m);

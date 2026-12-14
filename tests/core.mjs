@@ -23,6 +23,10 @@ try {
       env: { BINSCAN_HOME: path.join(root, "data") },
     }),
   );
+  assert.equal(
+    c.getServerVersion().version,
+    JSON.parse(fs.readFileSync("package.json", "utf8")).version,
+  );
   const p = await call("project", { root });
   assert.equal(path.basename(p.folder), ".binscan");
   const name = "demo.ppm",

@@ -1,17 +1,19 @@
 {
   "name": "binscan-mcp",
-  "version": "1.0.0-rc.8",
+  "version": "1.0.0",
   "description": "Local-first binary and software artifact workspace for MCP",
   "main": "src/server.mjs",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "test": "node tests/core.mjs && node tests/queue.mjs && node tests/memory.mjs && node tests/patterns.mjs",
+    "test": "node tests/core.mjs && node tests/queue.mjs && node tests/memory.mjs && node tests/patterns.mjs && node tests/stability.mjs",
     "providers": "node scripts/providers.mjs",
     "start": "node scripts/binscan.mjs serve",
     "setup": "node scripts/binscan.mjs init",
-    "doctor": "node scripts/binscan.mjs doctor"
+    "doctor": "node scripts/binscan.mjs doctor",
+    "test:providers": "node tests/providers.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
   },
   "keywords": [],
   "author": "",

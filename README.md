@@ -4,7 +4,11 @@
 
 [Tiếng Việt](docs/vi.md) · [Provider setup](docs/providers.md) · [References](docs/references.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-Release candidate **1.0.0-rc.8**. BinScan is a stdio MCP server, not a GUI or a scanner that delivers a security verdict. It reads staged binaries, never patches them, and never launches them as programs. It does write derived files, indexes and reports. Use only on artifacts you are authorized to inspect.
+**1.0.0 — stable core.** BinScan is a stdio MCP server, not a GUI or a scanner that delivers a security verdict. It reads staged binaries, never patches them, and never launches them as programs. It does write derived files, indexes and reports. Use only on artifacts you are authorized to inspect.
+
+### 1.0 support boundary
+
+The stable core covers the stdio protocol, local read-only inspection, project storage, evidence, pattern/workflow memory and job lifecycle. Optional third-party adapters are version-dependent. Physical-device diagnostics are experimental, opt-in and excluded from the stable guarantee. No device is required. Saved results without a matching integrity record or digest are ignored; repeat the original analysis to rebuild them. An interrupted job is not replayed automatically. When upgrading from an RC, stop the server, back up `.binscan` and `BINSCAN_HOME`, install the new source and reuse your existing home. `init` preserves its configuration. Do not use the same workspace simultaneously with multiple server versions.
 
 ## Run locally
 
@@ -78,6 +82,7 @@ Start with `summary` or `overview`, then `focused` with `focus`, `outline`, `ref
 - `.binscan/` contains staged copies, SQLite history, scripts, evidence, saved results, reports and pattern/workflow snapshots. **Never publish this directory.** Existing Prism workspaces are not automatically imported or changed.
 - `BINSCAN_HOME/config/tools.json` controls trusted local providers. `cache/projects/<id>` contains derived data including reversible DEX strings. `knowledge/` holds cross-project fingerprints and pseudonymous votes. For strict isolation, set a separate home per client session. Neither a project deletion nor an uninstall clears shared records.
 - One active project and APK per process. Background searches use separate DEX and JADX lanes. `jobs({})` lists jobs; `jobs({"job_id":"<uuid>"})` polls. `submitted:false` means retry later. Unknown progress is null. `jobs({"action":"cancel","job_id":"<uuid>"})` may close the live provider. Finished refs persist; session handles do not.
+- `npm run benchmark` compares two SHA-256 read buffer sizes on a synthetic 256 MiB file. This is not an end-to-end performance test. See [contributing](CONTRIBUTING.md) for the optional provider suite.
 - Core CI is configured for Windows and Linux. Optional tools vary by OS. Ghidra cross-check is Windows-only. No claim of universal format coverage or full call graphs. See [configuration](docs/providers.md) before enabling third-party tools.
 
 License: [ISC](LICENSE) for original BinScan code. External tools are not bundled.

@@ -22,6 +22,7 @@ export function initPatterns(local) {
   local.exec(`CREATE TABLE IF NOT EXISTS pattern_hits(id TEXT PRIMARY KEY,version TEXT,sha TEXT,fp TEXT,label TEXT,original TEXT,via TEXT,at TEXT,ref TEXT,sketch TEXT,state TEXT,note TEXT,updated INTEGER);
  CREATE INDEX IF NOT EXISTS per_file ON pattern_hits(version,sha);
  CREATE INDEX IF NOT EXISTS per_fp ON pattern_hits(version,fp);
+ CREATE INDEX IF NOT EXISTS recent_shapes ON pattern_hits(version,updated DESC) WHERE via='normalized AST' AND state<>'rejected';
  CREATE TABLE IF NOT EXISTS pattern_scans(version TEXT,sha TEXT,scope TEXT,notes TEXT,PRIMARY KEY(version,sha,scope));`);
 }
 const owner = () =>
@@ -172,18 +173,28 @@ export function capture(tool, sha, p, result) {
     advisoryOnly: true,
   };
 }
-function near(row) {
+function near(row, decoded) {
   if (row.via !== "normalized AST") return [];
   const sketch = new Set(JSON.parse(row.sketch));
   const matches = [];
   for (const other of db
     .prepare(
-      `SELECT id,label,sketch FROM pattern_hits WHERE version=? AND via='normalized AST' AND fp<>? AND state<>'rejected' ORDER BY updated DESC LIMIT 300`,
+      `SELECT id,label,sketch FROM pattern_hits WHERE version=? AND via='normalized AST' AND fp<>? AND state<>'rejected' ORDER BY updated DESC,rowid LIMIT 300`,
     )
-    .all(version, row.fp)) {
-    const keys = JSON.parse(other.sketch),
-      overlap = keys.filter((k) => sketch.has(k)).length,
-      score = overlap / (sketch.size + keys.length - overlap);
+    .iterate(version, row.fp)) {
+    let keys = decoded.get(other.id);
+    if (!keys) {
+      keys = JSON.parse(other.sketch);
+      decoded.set(other.id, keys);
+    }
+    if (
+      Math.min(keys.length, sketch.size) <
+      0.65 * Math.max(keys.length, sketch.size)
+    )
+      continue;
+    let overlap = 0;
+    for (const k of keys) if (sketch.has(k)) overlap++;
+    const score = overlap / (sketch.size + keys.length - overlap);
     if (score >= 0.65)
       matches.push({
         id: other.id,
@@ -261,12 +272,18 @@ export function installPatterns(register, execute) {
         snapshot(sha);
         publish([row.fp]);
       }
+      const where = `FROM pattern_hits WHERE version=? AND sha=? AND (? IS NULL OR id=?) AND instr(lower(label),lower(?))>0`;
+      const values = [version, sha, a.id ?? null, a.id ?? null, a.query];
+      const count = db
+        .prepare(`SELECT count(*) AS n ${where}`)
+        .get(...values).n;
       const rows = db
         .prepare(
-          `SELECT * FROM pattern_hits WHERE version=? AND sha=? AND (? IS NULL OR id=?) AND instr(lower(label),lower(?))>0 ORDER BY rowid`,
+          `SELECT id,label,state,via,at,ref,fp,note${a.similar ? ",sketch" : ""} ${where} ORDER BY rowid LIMIT ? OFFSET ?`,
         )
-        .all(version, sha, a.id ?? null, a.id ?? null, a.query);
-      const items = rows.slice(a.offset, a.offset + a.limit).map((r) => ({
+        .all(...values, a.limit, a.offset);
+      const decoded = new Map();
+      const items = rows.map((r) => ({
         id: r.id,
         label: r.label,
         state: r.state,
@@ -276,12 +293,12 @@ export function installPatterns(register, execute) {
         fingerprint: r.fp,
         note: r.note || undefined,
         community: community(r.fp),
-        similar: a.similar ? near(r) : undefined,
+        similar: a.similar ? near(r, decoded) : undefined,
       }));
       return {
         advisoryOnly: true,
         version,
-        count: rows.length,
+        count,
         notes: t.patterns?.notes,
         items,
       };
