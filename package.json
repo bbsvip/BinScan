@@ -1,0 +1,51 @@
+{
+  "name": "binscan-mcp",
+  "version": "1.0.0-rc.8",
+  "description": "Local-first binary and software artifact workspace for MCP",
+  "main": "src/server.mjs",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node tests/core.mjs && node tests/queue.mjs && node tests/memory.mjs && node tests/patterns.mjs",
+    "providers": "node scripts/providers.mjs",
+    "start": "node scripts/binscan.mjs serve",
+    "setup": "node scripts/binscan.mjs init",
+    "doctor": "node scripts/binscan.mjs doctor"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@babel/parser": "7.29.19",
+    "@electron/asar": "4.3.4",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "adm-zip": "0.6.1",
+    "ajv": "8.20.0",
+    "re2-wasm": "1.0.2",
+    "saxes": "6.0.0",
+    "yauzl": "3.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24.14.0"
+  },
+  "bin": {
+    "binscan": "scripts/binscan.mjs"
+  },
+  "files": [
+    "src",
+    "config/*.json",
+    "scripts",
+    "tests/*.mjs",
+    "docs",
+    "requirements.txt",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ]
+}

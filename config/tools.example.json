@@ -1,0 +1,59 @@
+{
+  "zword": {
+    "path": "providers/zword/zword-mcp.exe",
+    "version": "0.2.2",
+    "role": "native-primary",
+    "enabled": false
+  },
+  "jadx": {
+    "path": "providers/jadx/jadx-headless-mcp-0.7.1-all.jar",
+    "version": "0.7.1",
+    "role": "Android bytecode MCP",
+    "requires": [
+      "java"
+    ],
+    "enabled": false
+  },
+  "apktool": {
+    "path": "providers/apktool/apktool_3.0.3.jar",
+    "version": "3.0.3",
+    "role": "Android resources",
+    "requires": [
+      "java"
+    ],
+    "enabled": false
+  },
+  "java": {
+    "path": "providers/java/java.exe",
+    "version": "22",
+    "role": "Java runtime",
+    "enabled": false
+  },
+  "ghidra": {
+    "path": "providers/ghidra/analyzeHeadless.bat",
+    "version": "12.1.4",
+    "role": "optional native cross-check",
+    "requires": [
+      "java"
+    ],
+    "enabled": false
+  },
+  "ilspy": {
+    "path": "providers/ilspy/ilspycmd.exe",
+    "version": "8.2.0",
+    "role": "managed .NET",
+    "enabled": false
+  },
+  "adb": {
+    "path": "providers/adb/adb.exe",
+    "version": "35.0.2",
+    "role": "approved Android diagnostics",
+    "enabled": false
+  },
+  "frida": {
+    "path": "providers/frida/python.exe",
+    "version": "17.31.1",
+    "role": "approved device diagnostics via Python",
+    "enabled": false
+  }
+}

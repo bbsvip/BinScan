@@ -1,0 +1,79 @@
+[
+  {
+    "id": "android.apk",
+    "match": ["android apk", "apk collection", "android app bundle"],
+    "title": "APK, split APK and bundle inventory",
+    "steps": ["inventory", "android", "analyze:jadx"],
+    "body": "Start with archive entries. A split or AAB is not a standalone APK: locate the base manifest and account for other modules. Apktool decodes resources, not Java. Select an APK in JADX for class queries. For native members consider Zword separately. Record when a split is missing."
+  },
+  {
+    "id": "android.dex",
+    "match": ["android dex", "jvm archive", "jvm class"],
+    "title": "DEX and Java bytecode",
+    "steps": ["inventory", "analyze:zword"],
+    "body": "Check format and container before interpreting class totals. A single DEX can represent only a fraction of a multidex app. Prefer JADX for an enclosing APK. Distinguish bytecode observations from decompiler guesses."
+  },
+  {
+    "id": "native.pe",
+    "match": ["pe native", "pe managed", "pe"],
+    "title": "Windows PE, installers and mixed mode",
+    "steps": ["analyze:zword", "package_info"],
+    "body": "Confirm architecture and whether a CLR directory exists. Installer architecture can differ from the installed program. A native PE launcher is not evidence that its payload is native. Ask for the application executable when only the installer is present."
+  },
+  {
+    "id": "managed.dotnet",
+    "match": ["pe managed"],
+    "title": ".NET managed assemblies and CIL",
+    "steps": ["dotnet", "analyze:zword"],
+    "body": "Use ILSpy class listing then read a specific type. Async wrappers may delegate to generated types. For mixed assemblies report managed and native findings separately. A missing reference can make type reconstruction incomplete."
+  },
+  {
+    "id": "native.image",
+    "match": ["elf", "mach-o", "webassembly"],
+    "title": "Native image or WebAssembly",
+    "steps": ["analyze:zword"],
+    "body": "Use inspect_artifact to identify image type and architecture. Record artifact hash and image base when available. Do not equate a file offset with a virtual address. Ghidra crosscheck is optional for native metadata only, not a WASM fallback."
+  },
+  {
+    "id": "python.pyinstaller",
+    "match": ["pyinstaller"],
+    "title": "PyInstaller package inventory",
+    "steps": ["package_info", "inventory"],
+    "body": "Compare the package cookie with the parsed table. The Python version is a build hint. Onedir distributions can keep libraries and resources beside the EXE. The outer table is not a complete list of Python modules. No source recovery is implied."
+  },
+  {
+    "id": "python.nuitka",
+    "match": ["nuitka"],
+    "title": "Nuitka onefile and standalone",
+    "steps": ["package_info", "analyze:zword"],
+    "body": "Compiler strings are hypotheses. Corroborate with native metadata and build records. A onefile launcher may differ from the actual compiled module. Do not infer original Python source from a library name."
+  },
+  {
+    "id": "electron.asar",
+    "match": ["asar"],
+    "title": "Electron ASAR entry points",
+    "steps": ["package_info", "web"],
+    "body": "Check package.json main, unpacked modules and source map counts. Use member for small embedded text. External files are not included in ASAR. Stage separate authorized JS or maps for web. Never run package scripts."
+  },
+  {
+    "id": "web.bundle",
+    "match": ["javascript", "typescript", "source map"],
+    "title": "JS, TypeScript and source maps",
+    "steps": ["web"],
+    "body": "Inspect imports and declarations before long excerpts. A source map listing paths is not evidence that sourcesContent exists. Match a map to its bundle version. Do not infer runtime navigation from static imports."
+  },
+  {
+    "id": "archive.zip",
+    "match": ["zip archive"],
+    "title": "ZIP metadata and version comparison",
+    "steps": ["inventory"],
+    "body": "Compare SHA256 for whole files. Name, size and CRC are comparison hints only. A ZIP can also be an APK or JAR. Directory limits, duplicate names or ZIP64 can make inventory incomplete."
+  },
+  {
+    "id": "general.unknown",
+    "match": ["unknown"],
+    "title": "Uncertain or conflicting identification",
+    "steps": ["inventory"],
+    "body": "Confirm the file is complete, note its size and hash, and compare headers to the declared extension. Do not force a provider or execute the file. Request the original build format if the evidence conflicts."
+  }
+]
